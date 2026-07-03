@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="main.css">
+</head>
+<body>
+    <nav>
+        <div>
+            <h1>TaskFlow</h1>
+            <p>SkillCraft Technology</p>
+        </div>
+        <div>
+            <div id="pendingTasks">
+
+            </div>
+            <div id="done">
+
+            </div>
+        </div>
+    </nav>
+    <div id="manage-div">
+        <input type="text" name="newTask" id="newTask" placeholder="Add a new task...">
+        <button id="addTask">+ Add task</button>
+        <br>
+        <select name="priority" id="priority">
+            <option value="">--Select Priority--</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="low">Low</option>
+        </select>
+        <br>
+        <select name="category" id="category">
+            <option value="">--Select Category--</option>
+            <option value="shopping">Shopping</option>
+            <option value="work">Work</option>
+            <option value="personal">Personal</option>
+        </select>
+        <br>
+        <input type="date" name="date" id="date">
+    </div>
+    <div id="search-div">
+        <button id="all">All</button>
+        <button id="active">Active</button>
+        <button id="completed">Completed</button>
+        <button id="overdue">Overdue</button>
+        <input type="text" id="search" placeholder="Search tasks...">
+    </div>
+    <hr>
+    <div id="display-tasks">
+
+    </div>
+</body>
+<script>
+    let showPending  = document.getElementById("pendingTasks");
+    let showDone = document.getElementById("done");
+    let task = document.getElementById("newTask");
+    let priority = document.getElementById("priority");
+    let category = document.getElementById("category");
+    let date = document.getElementById("date");
+    let addBtn = document.getElementById("addTask");
+    let displayTask = document.getElementById("display-tasks");
+    let taskArray = JSON.parse(localStorage.getItem("allTasks")) || [];
+    let displayAll = document.getElementById("all");
+    let displayActive = document.getElementById("active");
+    let displayCompleted = document.getElementById("completed");
+    let displayOverdue = document.getElementById("overdue");
+    let displaySearch = document.getElementById("search");
+    displaySearch.addEventListener("input", (e) => {
+        let find = e.target.value.toLowerCase();
+        let searchedTasks = taskArray.filter(el => el.task.toLowerCase().includes(find));
+        displayTask.innerHTML = "";
+        searchedTasks.forEach((el) => {
+            displayTask.innerHTML += `
+                <div>
+                    <input type="checkbox" data-index="${taskArray.indexOf(el)}">
+                    <h2>${el.task}</h2>
+                    <div>${el.priority}</div>
+                    <div>${el.category}</div>
+                    <button>edit</button>
+                    <button>delete</button>
+                    <hr>
+                </div>
+            `;
+        });
+    });
+    addBtn.addEventListener("click",()=>{
+       if(task.value===""){
+        alert("Please add Task");
+        return;
+       }
+       if(priority.value===""){
+        alert("Please add Priority");
+        return;
+       }
+       if(category.value===""){
+        alert("Please add Category");
+        return;
+       }
+       if(date.value===""){
+        dateValue = new Date().toISOString().split('T')[0];
+        date.value = dateValue;
+       }
+       let newTask = {
+        task : task.value,
+        priority : priority.value,
+        category : category.value,
+        date : date.value,
+        completed:false
+       };
+       taskArray.push(newTask);
+       localStorage.setItem("allTasks", JSON.stringify(taskArray));
+       task.value = "";
+       priority.value = "";
+       category.value = "";
+       date.value = "";
+    })
+    function updateCounters() {
+        let doneCount = taskArray.filter(t => t.completed).length;
+        newSentence.textContent = `Tasks Done: ${doneCount}`;
+        sentence.textContent = `Total Tasks Pending: ${taskArray.length - doneCount}`;
+    }
+    let active= [];
+    let completed = [];
+    let overdue = [];
+    //taskArray = all 
+    let sentence = document.createElement("p");
+    showPending.appendChild(sentence);
+    let newSentence = document.createElement("p");
+    showDone.appendChild(newSentence);
+    updateCounters();
+    displayAll.addEventListener("click",()=>{
+        displayTask.innerHTML = "";
+        taskArray.map((el)=>{
+            if(!el.completed){
+                displayTask.innerHTML += `
+                    <div>
+                        <input type="checkbox" data-index="${taskArray.indexOf(el)}">
+                        <h2>${el.task}</h2>
+                        <div>
+                            ${el.priority}
+                        </div>
+                        <div>
+                            ${el.category}
+                        </div>
+                        <button>edit</button>
+                        <button>delete</button>
+                        <hr>
+                    </div> 
+                `
+            }
+        })
+    })
+    
+    displayTask.addEventListener("change", (e) => {
+        if (e.target.type === "checkbox") {
+                let index = e.target.dataset.index; 
+                taskArray[index].completed = e.target.checked;
+                localStorage.setItem("allTasks", JSON.stringify(taskArray));
+                updateCounters();
+            }
+    });
+    displayActive.addEventListener("click",()=>{
+        let activeTasks = taskArray.filter((e)=>e.completed===false);
+        displayTask.innerHTML = "";
+        activeTasks.map((el)=>{
+            displayTask.innerHTML += `
+                <div>
+                    <input type="checkbox" data-index="${taskArray.indexOf(el)}">
+                    <h2>${el.task}</h2>
+                    <div>
+                        ${el.priority}
+                    </div>
+                    <div>
+                        ${el.category}
+                    </div>
+                    <button>edit</button>
+                    <button>delete</button>
+                    <hr>
+                </div> 
+            `
+        })
+    })
+    displayCompleted.addEventListener("click",()=>{
+        let completedTasks = taskArray.filter((e)=>e.completed===true);
+        displayTask.innerHTML = "";
+        completedTasks.map((el)=>{
+            displayTask.innerHTML += `
+                <div>
+                    <input type="checkbox" data-index="${taskArray.indexOf(el)}">
+                    <h2>${el.task}</h2>
+                    <div>
+                        ${el.priority}
+                    </div>
+                    <div>
+                        ${el.category}
+                    </div>
+                    <button>edit</button>
+                    <button>delete</button>
+                    <hr>
+                </div> 
+            `
+        })
+    })
+    displayOverdue.addEventListener("click", () => {
+        displayTask.innerHTML = "";
+        let today = new Date().toISOString().split('T')[0];
+        let overdueTasks = taskArray.filter(el => el.date < today && el.completed === false);
+        overdueTasks.forEach((el) => {
+            displayTask.innerHTML += `
+                <div>
+                    <input type="checkbox" data-index="${taskArray.indexOf(el)}">
+                    <h2 style="color:red;">${el.task}</h2>
+                    <div>${el.priority}</div>
+                    <div>${el.date} ← overdue</div>
+                    <button>edit</button>
+                    <button>delete</button>
+                    <hr>
+                </div>
+            `;
+        });
+    });
+    displayTask.addEventListener("click", (e) => {
+        if (e.target.textContent === "edit") {
+            let index = e.target.closest("div").querySelector("input[type='checkbox']").dataset.index;
+            let taskToEdit = taskArray[index];
+            task.value = taskToEdit.task;
+            priority.value = taskToEdit.priority;
+            category.value = taskToEdit.category;
+            date.value = taskToEdit.date;
+            taskArray.splice(index, 1);
+            localStorage.setItem("allTasks", JSON.stringify(taskArray));
+            updateCounters();
+            displayTask.innerHTML = "";
+        }
+        if (e.target.textContent === "delete") {
+            let index = e.target.closest("div").querySelector("input[type='checkbox']").dataset.index;
+            taskArray.splice(index, 1);
+            localStorage.setItem("allTasks", JSON.stringify(taskArray));
+            updateCounters();
+            displayTask.innerHTML = "";
+        }
+    });
+</script>
+</html>
