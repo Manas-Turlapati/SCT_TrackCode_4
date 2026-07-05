@@ -68,180 +68,144 @@
     let displayCompleted = document.getElementById("completed");
     let displayOverdue = document.getElementById("overdue");
     let displaySearch = document.getElementById("search");
-    displaySearch.addEventListener("input", (e) => {
-        let find = e.target.value.toLowerCase();
-        let searchedTasks = taskArray.filter(el => el.task.toLowerCase().includes(find));
-        displayTask.innerHTML = "";
-        searchedTasks.forEach((el) => {
-            displayTask.innerHTML += `
-                <div>
-                    <input type="checkbox" data-index="${taskArray.indexOf(el)}">
-                    <h2>${el.task}</h2>
-                    <div>${el.priority}</div>
-                    <div>${el.category}</div>
-                    <button>edit</button>
-                    <button>delete</button>
-                    <hr>
-                </div>
-            `;
-        });
+    let currentFilter = "all";     
+    let currentSearchTerm = "";
+    taskArray.forEach(t => {
+        if (t.id === undefined) t.id = Date.now() + Math.random();
     });
-    addBtn.addEventListener("click",()=>{
-       if(task.value===""){
-        alert("Please add Task");
-        return;
-       }
-       if(priority.value===""){
-        alert("Please add Priority");
-        return;
-       }
-       if(category.value===""){
-        alert("Please add Category");
-        return;
-       }
-       if(date.value===""){
-        dateValue = new Date().toISOString().split('T')[0];
-        date.value = dateValue;
-       }
-       let newTask = {
-        task : task.value,
-        priority : priority.value,
-        category : category.value,
-        date : date.value,
-        completed:false
-       };
-       taskArray.push(newTask);
-       localStorage.setItem("allTasks", JSON.stringify(taskArray));
-       task.value = "";
-       priority.value = "";
-       category.value = "";
-       date.value = "";
-    })
+    function saveTasks() {
+        localStorage.setItem("allTasks", JSON.stringify(taskArray));
+    }
+    function getVisibleTasks() {
+        let list = taskArray;
+        if (currentFilter === "active") {
+            list = list.filter(t => !t.completed);
+        } else if (currentFilter === "completed") {
+            list = list.filter(t => t.completed);
+        } else if (currentFilter === "overdue") {
+            let today = new Date().toISOString().split('T')[0];
+            list = list.filter(t => t.date < today && !t.completed);
+        }
+        if (currentSearchTerm) {
+            list = list.filter(t => t.task.toLowerCase().includes(currentSearchTerm));
+        }
+        return list;
+    }
+    function renderTasks() {
+        let list = getVisibleTasks();
+        displayTask.innerHTML = "";
+
+        list.forEach((el) => {
+            let row = document.createElement("div");
+            let overdueFlag = currentFilter === "overdue";
+            row.innerHTML = `
+                <input type="checkbox" data-id="${el.id}" ${el.completed ? "checked" : ""}>
+                <h2 style="${overdueFlag ? 'color:red;' : ''}">${el.task}</h2>
+                <div>${el.priority}</div>
+                <div>${overdueFlag ? el.date + " ← overdue" : el.category}</div>
+                <button class="edit-btn" data-id="${el.id}">edit</button>
+                <button class="delete-btn" data-id="${el.id}">delete</button>
+                <hr>
+            `;
+            displayTask.appendChild(row);
+        });
+        updateCounters();
+    }
     function updateCounters() {
         let doneCount = taskArray.filter(t => t.completed).length;
         newSentence.textContent = `Tasks Done: ${doneCount}`;
         sentence.textContent = `Total Tasks Pending: ${taskArray.length - doneCount}`;
     }
-    let active= [];
-    let completed = [];
-    let overdue = [];
-    //taskArray = all 
     let sentence = document.createElement("p");
     showPending.appendChild(sentence);
     let newSentence = document.createElement("p");
     showDone.appendChild(newSentence);
-    updateCounters();
-    displayAll.addEventListener("click",()=>{
-        displayTask.innerHTML = "";
-        taskArray.map((el)=>{
-            if(!el.completed){
-                displayTask.innerHTML += `
-                    <div>
-                        <input type="checkbox" data-index="${taskArray.indexOf(el)}">
-                        <h2>${el.task}</h2>
-                        <div>
-                            ${el.priority}
-                        </div>
-                        <div>
-                            ${el.category}
-                        </div>
-                        <button>edit</button>
-                        <button>delete</button>
-                        <hr>
-                    </div> 
-                `
-            }
-        })
-    })
-    
+    addBtn.addEventListener("click", () => {
+        if (task.value === "") {
+            alert("Please add Task");
+            return;
+        }
+        if (priority.value === "") {
+            alert("Please add Priority");
+            return;
+        }
+        if (category.value === "") {
+            alert("Please add Category");
+            return;
+        }
+        if (date.value === "") {
+            date.value = new Date().toISOString().split('T')[0];
+        }
+        let newTaskObj = {
+            id: Date.now() + Math.random(),
+            task: task.value,
+            priority: priority.value,
+            category: category.value,
+            date: date.value,
+            completed: false
+        };
+        taskArray.push(newTaskObj);
+        saveTasks();
+        task.value = "";
+        priority.value = "";
+        category.value = "";
+        date.value = "";
+        renderTasks();
+    });
+    displayAll.addEventListener("click", () => {
+        currentFilter = "all";
+        renderTasks();
+    });
+    displayActive.addEventListener("click", () => {
+        currentFilter = "active";
+        renderTasks();
+    });
+    displayCompleted.addEventListener("click", () => {
+        currentFilter = "completed";
+        renderTasks();
+    });
+    displayOverdue.addEventListener("click", () => {
+        currentFilter = "overdue";
+        renderTasks();
+    });
+    displaySearch.addEventListener("input", (e) => {
+        currentSearchTerm = e.target.value.toLowerCase();
+        renderTasks();
+    });
     displayTask.addEventListener("change", (e) => {
         if (e.target.type === "checkbox") {
-                let index = e.target.dataset.index; 
-                taskArray[index].completed = e.target.checked;
-                localStorage.setItem("allTasks", JSON.stringify(taskArray));
-                updateCounters();
+            let id = e.target.dataset.id;
+            let t = taskArray.find(t => String(t.id) === id);
+            if (t) {
+                t.completed = e.target.checked;
+                saveTasks();
+                renderTasks();
             }
-    });
-    displayActive.addEventListener("click",()=>{
-        let activeTasks = taskArray.filter((e)=>e.completed===false);
-        displayTask.innerHTML = "";
-        activeTasks.map((el)=>{
-            displayTask.innerHTML += `
-                <div>
-                    <input type="checkbox" data-index="${taskArray.indexOf(el)}">
-                    <h2>${el.task}</h2>
-                    <div>
-                        ${el.priority}
-                    </div>
-                    <div>
-                        ${el.category}
-                    </div>
-                    <button>edit</button>
-                    <button>delete</button>
-                    <hr>
-                </div> 
-            `
-        })
-    })
-    displayCompleted.addEventListener("click",()=>{
-        let completedTasks = taskArray.filter((e)=>e.completed===true);
-        displayTask.innerHTML = "";
-        completedTasks.map((el)=>{
-            displayTask.innerHTML += `
-                <div>
-                    <input type="checkbox" data-index="${taskArray.indexOf(el)}">
-                    <h2>${el.task}</h2>
-                    <div>
-                        ${el.priority}
-                    </div>
-                    <div>
-                        ${el.category}
-                    </div>
-                    <button>edit</button>
-                    <button>delete</button>
-                    <hr>
-                </div> 
-            `
-        })
-    })
-    displayOverdue.addEventListener("click", () => {
-        displayTask.innerHTML = "";
-        let today = new Date().toISOString().split('T')[0];
-        let overdueTasks = taskArray.filter(el => el.date < today && el.completed === false);
-        overdueTasks.forEach((el) => {
-            displayTask.innerHTML += `
-                <div>
-                    <input type="checkbox" data-index="${taskArray.indexOf(el)}">
-                    <h2 style="color:red;">${el.task}</h2>
-                    <div>${el.priority}</div>
-                    <div>${el.date} ← overdue</div>
-                    <button>edit</button>
-                    <button>delete</button>
-                    <hr>
-                </div>
-            `;
-        });
+        }
     });
     displayTask.addEventListener("click", (e) => {
-        if (e.target.textContent === "edit") {
-            let index = e.target.closest("div").querySelector("input[type='checkbox']").dataset.index;
+        if (e.target.classList.contains("edit-btn")) {
+            let id = e.target.dataset.id;
+            let index = taskArray.findIndex(t => String(t.id) === id);
+            if (index === -1) return;
             let taskToEdit = taskArray[index];
             task.value = taskToEdit.task;
             priority.value = taskToEdit.priority;
             category.value = taskToEdit.category;
             date.value = taskToEdit.date;
             taskArray.splice(index, 1);
-            localStorage.setItem("allTasks", JSON.stringify(taskArray));
-            updateCounters();
-            displayTask.innerHTML = "";
+            saveTasks();
+            renderTasks(); 
         }
-        if (e.target.textContent === "delete") {
-            let index = e.target.closest("div").querySelector("input[type='checkbox']").dataset.index;
+        if (e.target.classList.contains("delete-btn")) {
+            let id = e.target.dataset.id;
+            let index = taskArray.findIndex(t => String(t.id) === id);
+            if (index === -1) return;
             taskArray.splice(index, 1);
-            localStorage.setItem("allTasks", JSON.stringify(taskArray));
-            updateCounters();
-            displayTask.innerHTML = "";
+            saveTasks();
+            renderTasks(); 
         }
     });
+    renderTasks();
 </script>
 </html>
